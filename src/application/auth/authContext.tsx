@@ -7,7 +7,8 @@ export interface AuthContextType {
   username: string | null;
   userId: UserId | null;
   roles: string[];
-  login: () => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   getToken: () => Promise<string | null>;
 }
@@ -37,12 +38,21 @@ export const AuthProvider = ({
     init();
   }, [provider]);
 
-  const login = async () => {
-    await provider.login();
+  const refreshAuthState = () => {
     setIsAuthenticated(provider.isAuthenticated());
     setUsername(provider.getUsername());
     setUserId(provider.getUserId());
     setRoles(provider.getRoles());
+  };
+
+  const login = async (email: string, password: string) => {
+    await provider.login(email, password);
+    refreshAuthState();
+  };
+
+  const register = async (email: string, password: string) => {
+    await provider.register(email, password);
+    refreshAuthState();
   };
 
   const logout = async () => {
@@ -65,6 +75,7 @@ export const AuthProvider = ({
         userId,
         roles,
         login,
+        register,
         logout,
         getToken,
       }}

@@ -5,6 +5,19 @@ const resources = {
   en: {
     translation: {
       login: "Login",
+      auth: {
+        title: "Sign in to UniJobs",
+        email: "Email",
+        password: "Password",
+        register: "Register",
+        failed: "Authentication failed",
+        loginFailed: "Invalid email or password",
+        registerFailed: "Registration failed",
+        emailExists: "A user with this email already exists",
+        emailRequired: "Email is required",
+        invalidEmail: "Enter a valid email address",
+        passwordTooShort: "Password must be at least {{min}} characters",
+      },
       account: "Account",
       myApplications: "My Applications",
       logout: "Logout",
@@ -77,6 +90,19 @@ const resources = {
   ru: {
     translation: {
       login: "Войти",
+      auth: {
+        title: "Вход в UniJobs",
+        email: "Email",
+        password: "Пароль",
+        register: "Зарегистрироваться",
+        failed: "Не удалось войти",
+        loginFailed: "Неверный email или пароль",
+        registerFailed: "Не удалось зарегистрироваться",
+        emailExists: "Пользователь с таким email уже существует",
+        emailRequired: "Введите email",
+        invalidEmail: "Введите корректный email",
+        passwordTooShort: "Пароль должен быть не короче {{min}} символов",
+      },
       account: "Аккаунт",
       myApplications: "Мои отклики",
       logout: "Выйти",
@@ -150,6 +176,19 @@ const resources = {
   fr: {
     translation: {
       login: "Se connecter",
+      auth: {
+        title: "Connexion a UniJobs",
+        email: "Email",
+        password: "Mot de passe",
+        register: "S'inscrire",
+        failed: "Echec de l'authentification",
+        loginFailed: "Email ou mot de passe invalide",
+        registerFailed: "Echec de l'inscription",
+        emailExists: "Un utilisateur avec cet email existe deja",
+        emailRequired: "L'email est obligatoire",
+        invalidEmail: "Saisissez une adresse email valide",
+        passwordTooShort: "Le mot de passe doit contenir au moins {{min}} caracteres",
+      },
       account: "Compte",
       myApplications: "Mes candidatures",
       logout: "Se déconnecter",

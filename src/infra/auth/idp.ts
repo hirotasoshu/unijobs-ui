@@ -1,72 +1,117 @@
-import Keycloak from "keycloak-js";
 import { IdentityProvider } from "../../application/auth/idp";
 import { UserId } from "../../domain/valueObjects/id";
-import i18n from "../../i18n";
 
-export class KeycloakIdentityProvider implements IdentityProvider {
-  private keycloak: Keycloak;
-  private initialized = false;
+type TokenPayload = {
+  sub: string;
+  email: string;
+  role?: string;
+  exp: number;
+};
 
-  constructor() {
-    this.keycloak = new Keycloak({
-      url: "http://localhost:8080",
-      realm: "unijobs",
-      clientId: "unijobs-ui",
-    });
+export type ApiValidationError = {
+  type: string;
+  loc?: Array<string | number>;
+  msg: string;
+  ctx?: Record<string, unknown>;
+};
+
+export class AuthError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly validationErrors: ApiValidationError[] = [],
+  ) {
+    super(message);
+    this.name = "AuthError";
   }
+}
+
+export class BackendIdentityProvider implements IdentityProvider {
+  private readonly baseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api";
+  private token: string | null = null;
+  private payload: TokenPayload | null = null;
 
   async init(): Promise<void> {
-    if (!this.initialized) {
-      await this.keycloak.init({
-        onLoad: "check-sso",
-        pkceMethod: "S256",
-      });
-      this.initialized = true;
-    }
+    this.setToken(localStorage.getItem("unijobs_access_token"));
   }
 
-  async login(): Promise<void> {
-    const lng = i18n.language?.split("-")[0] || "ru";
-    await this.keycloak.login({ locale: lng });
+  async login(email: string, password: string): Promise<void> {
+    await this.authenticate("/auth/login", email, password);
+  }
+
+  async register(email: string, password: string): Promise<void> {
+    await this.authenticate("/auth/register", email, password);
   }
 
   async logout(): Promise<void> {
-    await this.keycloak.logout({ redirectUri: window.location.origin });
+    this.setToken(null);
   }
 
   isAuthenticated(): boolean {
-    return !!this.keycloak.authenticated;
+    return !!this.token && !!this.payload && this.payload.exp * 1000 > Date.now();
   }
 
   getUsername(): string | null {
-    const token = this.keycloak.tokenParsed;
-    if (!token) return null;
-
-    const firstName = token.given_name as string | undefined;
-    const lastName = token.family_name as string | undefined;
-
-    if (firstName || lastName) {
-      return [firstName, lastName].filter(Boolean).join(" ");
-    }
-
-    return token.preferred_username ?? null;
+    return this.payload?.email ?? null;
   }
 
   getUserId(): UserId | null {
-    return this.keycloak.tokenParsed?.sub || null;
+    return this.payload?.sub ?? null;
   }
 
   getRoles(): string[] {
-    return this.keycloak.tokenParsed?.realm_access?.roles || [];
+    return this.payload?.role ? [this.payload.role] : [];
   }
 
   async getToken(): Promise<string | null> {
+    if (!this.isAuthenticated()) {
+      await this.logout();
+      return null;
+    }
+
+    return this.token;
+  }
+
+  private async authenticate(path: string, email: string, password: string): Promise<void> {
+    const response = await fetch(`${this.baseUrl}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as {
+        detail?: string;
+        errors?: ApiValidationError[];
+      } | null;
+      const firstValidationMessage = body?.errors?.[0]?.msg;
+      throw new AuthError(
+        firstValidationMessage ?? body?.detail ?? "Authentication failed",
+        response.status,
+        body?.errors ?? [],
+      );
+    }
+
+    const body = (await response.json()) as { access_token: string };
+    this.setToken(body.access_token);
+  }
+
+  private setToken(token: string | null): void {
+    this.token = token;
+    this.payload = token ? this.decodePayload(token) : null;
+
+    if (token) {
+      localStorage.setItem("unijobs_access_token", token);
+    } else {
+      localStorage.removeItem("unijobs_access_token");
+    }
+  }
+
+  private decodePayload(token: string): TokenPayload | null {
     try {
-      await this.keycloak.updateToken(30);
-      return this.keycloak.token || null;
-    } catch (err) {
-      console.error("Token refresh failed", err);
-      await this.login();
+      const payload = token.split(".")[1];
+      return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+    } catch {
       return null;
     }
   }

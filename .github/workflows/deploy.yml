@@ -1,0 +1,77 @@
+name: Deploy frontend
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name }}
+
+jobs:
+  deploy:
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout frontend release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Verify release is latest
+        run: |
+          latest_tag="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')"
+          if [ "$latest_tag" != "$RELEASE_TAG" ]; then
+            echo "Release $RELEASE_TAG is not latest release ($latest_tag); refusing to deploy."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Get Yandex Cloud IAM token
+        id: iam-token
+        uses: docker://ghcr.io/yc-actions/yc-iam-token-fed:1.0.0
+        with:
+          yc-sa-id: ${{ vars.YC_SA_ID }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: /api
+
+      - name: Upload immutable frontend release
+        uses: yc-actions/yc-obj-storage-upload@v3
+        with:
+          yc-iam-token: ${{ steps.iam-token.outputs.token }}
+          bucket: ${{ vars.YC_UI_BUCKET }}
+          root: dist
+          prefix: releases/${{ env.RELEASE_TAG }}
+          clear: true
+
+      - name: Promote frontend release
+        uses: yc-actions/yc-obj-storage-upload@v3
+        with:
+          yc-iam-token: ${{ steps.iam-token.outputs.token }}
+          bucket: ${{ vars.YC_UI_BUCKET }}
+          root: dist
+          prefix: current
+          clear: true
+
+      - name: Smoke test frontend
+        run: curl --fail --silent --show-error "$APP_URL" >/dev/null
+        env:
+          APP_URL: ${{ vars.APP_URL }}

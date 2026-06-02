@@ -8,9 +8,11 @@ import { VacancyId } from "../../../domain/valueObjects/id";
 import { AuthContextType } from "../../../application/auth/authContext";
 import { VacancyViewModel } from "../../../application/common/models/vacancy";
 
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api";
+
 export class HttpApplicationGateway implements ApplicationGateway {
   private baseUrl: string;
-  constructor(baseUrl: string = "http://127.0.0.1:8000") {
+  constructor(baseUrl: string = apiBaseUrl) {
     this.baseUrl = baseUrl;
   }
 
@@ -21,15 +23,18 @@ export class HttpApplicationGateway implements ApplicationGateway {
     lang?: string,
   ): Promise<PaginatedResult<ApplicationViewModel>> {
     const token = await authContext.getToken();
-    const url = new URL("/users/me/applications", this.baseUrl);
-    url.searchParams.set("page", String(page));
-    url.searchParams.set("page_size", String(pageSize));
+    const params = new URLSearchParams({
+      page: String(page),
+      page_size: String(pageSize),
+    });
     const headers: HeadersInit = { Authorization: `Bearer ${token}` };
     if (lang) {
       headers["Accept-Language"] = lang;
     }
 
-    const res = await fetch(url.toString(), { headers });
+    const res = await fetch(`${this.baseUrl}/users/me/applications?${params}`, {
+      headers,
+    });
 
     if (!res.ok) {
       throw new Error(`Failed to fetch applications: ${res.status}`);

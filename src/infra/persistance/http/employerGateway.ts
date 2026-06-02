@@ -2,10 +2,12 @@ import { EmployerDetailViewModel } from "../../../application/common/models/empl
 import { EmployerGateway } from "../../../application/query/ports/employerGateway";
 import { EmployerId } from "../../../domain/valueObjects/id";
 
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api";
+
 export class HttpEmployerGateway implements EmployerGateway {
   private baseUrl: string;
 
-  constructor(baseUrl: string = "http://127.0.0.1:8000/employers") {
+  constructor(baseUrl: string = `${apiBaseUrl}/employers`) {
     this.baseUrl = baseUrl;
   }
 

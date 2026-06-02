@@ -7,10 +7,12 @@ import { PaginatedResult } from "../../../application/query/common/paginatedResu
 import { VacancyGateway } from "../../../application/query/ports/vacancyGateway";
 import { VacancyId } from "../../../domain/valueObjects/id";
 
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api";
+
 export class HttpVacancyGateway implements VacancyGateway {
   private baseUrl: string;
 
-  constructor(baseUrl: string = "http://127.0.0.1:8000/vacancies") {
+  constructor(baseUrl: string = `${apiBaseUrl}/vacancies`) {
     this.baseUrl = baseUrl;
   }
 

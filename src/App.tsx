@@ -4,14 +4,14 @@ import VacancyPage from "./presentation/pages/VacancyPage";
 import { EmployerPage } from "./presentation/pages/EmployerPage";
 import Layout from "./presentation/Layout";
 import { AuthProvider } from "./application/auth/authContext";
-import { KeycloakIdentityProvider } from "./infra/auth/idp";
+import { BackendIdentityProvider } from "./infra/auth/idp";
 import UserApplicationsPage from "./presentation/pages/UserApplicationsPage";
 
-const keycloakProvider = new KeycloakIdentityProvider();
+const authProvider = new BackendIdentityProvider();
 
 function App() {
   return (
-    <AuthProvider provider={keycloakProvider}>
+    <AuthProvider provider={authProvider}>
       <BrowserRouter>
         <Layout>
           <Routes>

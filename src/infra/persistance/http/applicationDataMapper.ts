@@ -3,9 +3,11 @@ import { ApplicationId } from "../../../domain/valueObjects/id";
 import { ApplicationDataMapper } from "../../../application/ports/dataMappers/application";
 import { AuthContextType } from "../../../application/auth/authContext";
 
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api";
+
 export class HttpApplicationDataMapper implements ApplicationDataMapper {
   private baseUrl: string;
-  constructor(baseUrl: string = "http://127.0.0.1:8000") {
+  constructor(baseUrl: string = apiBaseUrl) {
     this.baseUrl = baseUrl;
   }
 
@@ -40,8 +42,7 @@ export class HttpApplicationDataMapper implements ApplicationDataMapper {
   ): Promise<void> {
     const token = await auth.getToken();
 
-    const coverLetter =
-      (changes as any)._coverLetter ?? (changes as any).coverLetter;
+    const coverLetter = changes.coverLetter;
 
     if (coverLetter === undefined) {
       return;
@@ -65,7 +66,20 @@ export class HttpApplicationDataMapper implements ApplicationDataMapper {
     }
   }
 
-  async delete(_id: ApplicationId, _auth: AuthContextType): Promise<void> {
-    console.warn("delete() is not implemented yet for ApplicationDataMapper");
+  async delete(id: ApplicationId, auth: AuthContextType): Promise<void> {
+    const token = await auth.getToken();
+
+    const res = await fetch(`${this.baseUrl}/users/me/applications/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!res.ok) {
+      throw new Error(
+        `Failed to delete application ${id}: ${res.status} ${res.statusText}`,
+      );
+    }
   }
 }

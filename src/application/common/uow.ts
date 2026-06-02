@@ -78,7 +78,8 @@ export class UnitOfWork {
     const changes: Partial<any> = {};
     for (const key in current) {
       if (JSON.stringify(original[key]) !== JSON.stringify(current[key])) {
-        changes[key] = current[key];
+        const propertyName = key.startsWith("_") ? key.slice(1) : key;
+        changes[propertyName] = current[key];
       }
     }
     return changes;
