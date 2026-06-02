@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
+  Button,
   Card,
   CardContent,
   CardMedia,
@@ -13,11 +14,13 @@ import {
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../application/auth/authContext";
+import { HttpApplicationDataMapper } from "../../infra/persistance/http/applicationDataMapper";
 import { HttpApplicationGateway } from "../../infra/persistance/http/applicationGateway";
 import { GetUserApplications } from "../../application/query/getUserApplications";
 import { ApplicationViewModel } from "../../application/common/models/application";
 
 const applicationGateway = new HttpApplicationGateway();
+const applicationDataMapper = new HttpApplicationDataMapper();
 const getUserApplicationsQuery = new GetUserApplications(applicationGateway);
 
 const getStatusColor = (status: string) => {
@@ -42,6 +45,10 @@ const UserApplicationsPage = () => {
 
   const [applications, setApplications] = useState<ApplicationViewModel[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [deletingApplicationId, setDeletingApplicationId] = useState<
+    string | null
+  >(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -50,6 +57,7 @@ const UserApplicationsPage = () => {
   const loadApplications = async (pageNumber: number) => {
     if (!authContext.isAuthenticated) return;
     setLoading(true);
+    setError(null);
     try {
       const result = await getUserApplicationsQuery.execute(
         authContext,
@@ -60,8 +68,32 @@ const UserApplicationsPage = () => {
       setApplications(result.result);
       setTotalPages(result.totalPages);
       setPage(pageNumber);
+    } catch (error) {
+      console.error(error);
+      setError(t("userApplications.loadFailed"));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDelete = async (
+    event: React.MouseEvent,
+    application: ApplicationViewModel,
+  ) => {
+    event.stopPropagation();
+    if (!authContext.isAuthenticated || application.status !== "pending") return;
+    if (!window.confirm(t("userApplications.confirmDelete"))) return;
+
+    setDeletingApplicationId(application.id);
+    setError(null);
+    try {
+      await applicationDataMapper.delete(application.id, authContext);
+      await loadApplications(page);
+    } catch (error) {
+      console.error(error);
+      setError(t("userApplications.deleteFailed"));
+    } finally {
+      setDeletingApplicationId(null);
     }
   };
 
@@ -84,6 +116,11 @@ const UserApplicationsPage = () => {
       <Typography variant="h4" gutterBottom>
         {t("userApplications.title")}
       </Typography>
+      {error && (
+        <Typography color="error" sx={{ mb: 2 }}>
+          {error}
+        </Typography>
+      )}
       <Grid container spacing={3}>
         {applications.map((app) => (
           <Grid size={{ xs: 12, md: 6 }} key={app.id}>
@@ -114,6 +151,17 @@ const UserApplicationsPage = () => {
                     color={getStatusColor(app.status)}
                   />
                 </Box>
+                {app.status === "pending" && (
+                  <Button
+                    color="error"
+                    size="small"
+                    sx={{ mt: 1 }}
+                    disabled={deletingApplicationId === app.id}
+                    onClick={(event) => handleDelete(event, app)}
+                  >
+                    {t("userApplications.delete")}
+                  </Button>
+                )}
               </CardContent>
             </Card>
           </Grid>

@@ -46,6 +46,9 @@ const resources = {
         keySkills: "Key skills",
         coverLetter: "Cover letter",
         updateCoverLetter: "Update cover letter",
+        deleteApplication: "Delete application",
+        confirmDeleteApplication: "Delete this application?",
+        deleteApplicationFailed: "Failed to delete application",
         apply: "Apply for vacancy",
         applicationStatus: "Application status",
         status: {
@@ -84,6 +87,10 @@ const resources = {
       userApplications: {
         title: "My Applications",
         authRequired: "Only authenticated users can view applications",
+        delete: "Delete",
+        confirmDelete: "Delete this application?",
+        deleteFailed: "Failed to delete application",
+        loadFailed: "Failed to load applications",
       },
     },
   },
@@ -131,6 +138,9 @@ const resources = {
         keySkills: "Ключевые навыки",
         coverLetter: "Сопроводительное письмо",
         updateCoverLetter: "Изменить сопроводительное письмо",
+        deleteApplication: "Удалить отклик",
+        confirmDeleteApplication: "Удалить этот отклик?",
+        deleteApplicationFailed: "Не удалось удалить отклик",
         apply: "Откликнуться на вакансию",
         applicationStatus: "Статус отклика",
         status: {
@@ -170,6 +180,10 @@ const resources = {
         title: "Мои отклики",
         authRequired:
           "Просмотреть отклики может только авторизованный пользователь",
+        delete: "Удалить",
+        confirmDelete: "Удалить этот отклик?",
+        deleteFailed: "Не удалось удалить отклик",
+        loadFailed: "Не удалось загрузить отклики",
       },
     },
   },
@@ -217,6 +231,9 @@ const resources = {
         keySkills: "Compétences clés",
         coverLetter: "Lettre de motivation",
         updateCoverLetter: "Modifier la lettre de motivation",
+        deleteApplication: "Supprimer la candidature",
+        confirmDeleteApplication: "Supprimer cette candidature ?",
+        deleteApplicationFailed: "Impossible de supprimer la candidature",
         apply: "Postuler pour cette offre",
         applicationStatus: "Statut de la candidature",
         status: {
@@ -256,6 +273,10 @@ const resources = {
         title: "Mes candidatures",
         authRequired:
           "Seuls les utilisateurs authentifiés peuvent voir les candidatures",
+        delete: "Supprimer",
+        confirmDelete: "Supprimer cette candidature ?",
+        deleteFailed: "Impossible de supprimer la candidature",
+        loadFailed: "Impossible de charger les candidatures",
       },
     },
   },

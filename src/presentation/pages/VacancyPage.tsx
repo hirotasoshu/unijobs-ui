@@ -51,6 +51,8 @@ const VacancyPage = () => {
   const [vacancy, setVacancy] = useState<VacancyDetailViewModel | null>(null);
   const [application, setApplication] = useState<Application | null>(null);
   const [coverLetter, setCoverLetter] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -136,6 +138,24 @@ const VacancyPage = () => {
           userId: application.userId,
         }),
       );
+    }
+  };
+
+  const handleDeleteApplication = async () => {
+    if (!application?.id || application.status !== "pending") return;
+    if (!window.confirm(t("vacancy.confirmDeleteApplication"))) return;
+
+    setIsDeleting(true);
+    setError(null);
+    try {
+      await applicationDataMapper.delete(application.id, authContext);
+      setApplication(null);
+      setCoverLetter("");
+    } catch (error) {
+      console.error(error);
+      setError(t("vacancy.deleteApplicationFailed"));
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -268,15 +288,28 @@ const VacancyPage = () => {
             />
 
             {application ? (
-              <Button
-                variant="contained"
-                color="primary"
-                fullWidth
-                disabled={isUpdateDisabled}
-                onClick={handleUpdateCoverLetter}
-              >
-                {t("vacancy.updateCoverLetter")}
-              </Button>
+              <>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  fullWidth
+                  disabled={isUpdateDisabled}
+                  onClick={handleUpdateCoverLetter}
+                >
+                  {t("vacancy.updateCoverLetter")}
+                </Button>
+                {application.status === "pending" && (
+                  <Button
+                    color="error"
+                    fullWidth
+                    sx={{ mt: 1 }}
+                    disabled={isDeleting}
+                    onClick={handleDeleteApplication}
+                  >
+                    {t("vacancy.deleteApplication")}
+                  </Button>
+                )}
+              </>
             ) : (
               <Button
                 variant="contained"
@@ -286,6 +319,12 @@ const VacancyPage = () => {
               >
                 {t("vacancy.apply")}
               </Button>
+            )}
+
+            {error && (
+              <Typography color="error" sx={{ mt: 2 }}>
+                {error}
+              </Typography>
             )}
 
             {application && (
