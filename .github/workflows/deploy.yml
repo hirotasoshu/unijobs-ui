@@ -60,6 +60,7 @@ jobs:
           bucket: ${{ vars.YC_UI_BUCKET }}
           root: dist
           prefix: releases/${{ env.RELEASE_TAG }}
+          include: '**/*'
           clear: true
 
       - name: Promote frontend release
@@ -69,9 +70,19 @@ jobs:
           bucket: ${{ vars.YC_UI_BUCKET }}
           root: dist
           prefix: current
+          include: '**/*'
           clear: true
 
       - name: Smoke test frontend
-        run: curl --fail --silent --show-error "$APP_URL" >/dev/null
+        run: |
+          index_html="$(curl --fail --silent --show-error "$APP_URL")"
+          asset_path="$(sed -n 's/.*src="\([^"]*\/assets\/index-[^"]*\.js\)".*/\1/p' <<<"$index_html")"
+
+          if [ -z "$asset_path" ]; then
+            echo "Could not find built frontend asset in index.html."
+            exit 1
+          fi
+
+          curl --fail --silent --show-error "$APP_URL$asset_path" >/dev/null
         env:
           APP_URL: ${{ vars.APP_URL }}
